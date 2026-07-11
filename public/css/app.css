@@ -1,0 +1,18 @@
+body {
+    background-color: white;
+    max-width: 500px;
+    margin: auto;
+}
+
+.text-style {
+   text-decoration: rgb(212, 0, 0) !important;
+}
+
+.navStyle {
+    display: flex;
+    justify-content: space-evenly;
+}
+
+.nav-text {
+    text-decoration: none;
+}
