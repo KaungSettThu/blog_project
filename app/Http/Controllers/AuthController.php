@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
@@ -16,20 +15,29 @@ class AuthController extends Controller
 
     public function store(Request $request)
     {
-       sudo 
+        $validated = $request->validate([
+            'name' => 'required|string|min:3|max:50',
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8',
+        ]);
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => bcrypt($validated['password'])
+            'password' => bcrypt($validated['password']),
         ];
-        $user =  User::Create($data);
+        $user = User::Create($data);
         auth()->login($user);
-        return redirect('/')->with('success', 'Welcome to our study website , ' . $user->name);
+        $request->session()->regenerate();
+
+        return redirect('/')->with('success', 'Welcome to our study website , '.$user->name);
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         Auth()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect('/')->with('success', 'GoodBye to our study website');
     }
 
@@ -41,30 +49,20 @@ class AuthController extends Controller
     public function login()
     {
 
-        $validated =   request()->validate([
+        $validated = request()->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
-
         if (Auth::attempt($validated)) {
-            return redirect('/')->with('success', 'Welcome back to our study website!');
-        }
+            request()->session()->regenerate();
 
+            return redirect()->intended('/')->with('success', 'Welcome back to our study website!');
+        }
 
         // Authentication failed
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->onlyInput('email');
-    }
-
-
-    private function checkData($request)
-    {
-        return  Validator::make($request, [
-            'name' => 'required|min:3|max:50',
-            'email' => 'required|email',
-            'password' => 'required'
-        ])->validate();
     }
 }

@@ -1,66 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Blog Project
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 12 blog with a LaraDashboard 1.4.8 inspired admin UI and Laravel Horizon queue monitoring. Public blog, login and registration pages keep their Bootstrap layout. Admin pages use their own Tailwind 4 / Alpine.js bundle, with local Outfit fonts, responsive navigation, dark mode, image previews and validation messages.
 
-## About Laravel
+## Local setup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Requirements: PHP 8.2+ with `pcntl`, `posix`, PDO MySQL and PDO SQLite (tests); Composer; Node.js 20+; MySQL; and a running Redis server. Predis is included, so the PHP Redis extension is optional. Horizon runs on Linux/macOS or WSL, not native Windows.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```bash
+cd /home/lenovo/trainning/blog_project
+composer install
+npm ci
+# Only when .env does not already exist:
+cp -n .env.example .env
+# Only for a new installation with an empty APP_KEY:
+php artisan key:generate
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Configure your existing MySQL database and credentials in `.env`. The example uses `DB_DATABASE=blog_project`. Keep these queue settings:
 
-## Learning Laravel
+```dotenv
+APP_ENV=local
+QUEUE_CONNECTION=redis
+REDIS_CLIENT=predis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_PASSWORD=null
+REDIS_PREFIX=blog_project_database_
+REDIS_QUEUE=default
+REDIS_QUEUE_RETRY_AFTER=90
+HORIZON_PREFIX=blog_project_horizon:
+MAIL_MAILER=log
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Use different Redis and Horizon prefixes for each installation/environment sharing a Redis server. `MAIL_MAILER=log` writes subscriber email to `storage/logs/laravel.log`; set SMTP credentials separately when you want real delivery.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+redis-cli ping                         # Expected: PONG
+php artisan config:clear
+php artisan migrate                    # Preserves existing records
+php artisan storage:link
+php artisan db:seed --class=DemoSeeder  # Local/testing only; safe to repeat
+npm run build
+composer dev
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+`composer dev` starts the web server, Vite, Horizon, logs and the scheduler. Open:
 
-## Laravel Sponsors
+- Website: <http://127.0.0.1:8000/>
+- Login: <http://127.0.0.1:8000/login>
+- Admin: <http://127.0.0.1:8000/admin/index>
+- Queue monitor: <http://127.0.0.1:8000/horizon>
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Demo account: **admin@blog.test / password**. The seeder creates three sample blogs and categories. It does not reset existing passwords, overwrite edited stories, elevate existing regular users or run in production. Use this account only in local/testing environments.
 
-### Premium Partners
+For a separate SQLite demo, create an empty SQLite file and set `DB_CONNECTION=sqlite` and `DB_DATABASE` to its absolute path in your local `.env`, then run the same migration/seeding commands. The committed `.env.example` keeps the MySQL configuration.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+## Queue commands and expected results
 
-## Contributing
+Horizon processes `redis/default`, including existing subscriber mail. Each worker allows three attempts with a three-second backoff, a 60-second timeout, and a 90-second retry-after window. The dashboard and its API require an authenticated admin in **every** environment, including local.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Run these commands in another terminal while `composer dev` is running:
 
-## Code of Conduct
+```bash
+php artisan horizon:status                # Horizon is running
+php artisan queue:demo --count=5           # Five jobs appear under Completed Jobs
+php artisan queue:demo --count=1 --delay=10 # Pending, then completed after the delay
+php artisan queue:demo --count=1 --fail     # Failed Jobs after three attempts
+php artisan queue:failed                  # Lists failed job UUIDs
+php artisan queue:retry <job-uuid>         # Requeues that failed job
+php artisan horizon:snapshot              # Stores a metrics snapshot immediately
+php artisan schedule:list                # horizon:snapshot runs every five minutes
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+`queue:demo` sends log-only jobs; it never sends email. Each invocation prints a run UUID. Use the `queue-demo`, `run:<uuid>`, `demo:success` and `demo:failure` tags in Horizon to identify a run. Valid values are `--count=1..100` and `--delay=0..3600`; defaults are five jobs and no delay. Invalid options return exit code 2. Dispatch failures return exit code 1 and report how many jobs were submitted.
 
-## Security Vulnerabilities
+**`--fail` deliberately fails every attempt, including manual retries.** This verifies the failed-job/retry workflow; run a new command without `--fail` to see successful jobs. Recent/completed jobs are retained in Horizon for 60 minutes; failures are retained for seven days.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+To run processes separately instead of `composer dev`, use separate terminals:
 
-## License
+```bash
+php artisan serve
+npm run dev
+php artisan horizon
+php artisan schedule:work
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Do not run a second `queue:listen` / `queue:work` process on the same Redis queue alongside Horizon. After changing PHP job/configuration code, restart the local Horizon process. If switching an existing installation from database queues, finish its pending database jobs with `php artisan queue:work database --stop-when-empty` before switching; Horizon does not import database queue records.
+
+To try subscriber mail, register two regular users, subscribe both to the same blog, and comment as one of them. Only the other subscriber receives queued mail. With the default log mailer, inspect `storage/logs/laravel.log` after Horizon completes the job.
+
+## Automated tests
+
+```bash
+php artisan test
+# Or clear cached config and run the suite:
+composer test
+# Focused suites:
+php artisan test --filter=AdminBlogTest
+php artisan test --filter=HorizonAccessTest
+php artisan test --filter=QueueDemoTest
+php artisan test --filter=SubscriberQueueTest
+npm run build
+```
+
+Tests use the committed `.env.testing`, an isolated SQLite `:memory:` database, fake mail/queue dispatch, and mocked Horizon repositories. No running MySQL, Redis, SMTP or Vite server is required. `php artisan config:clear` before testing if you previously cached configuration.
+
+Coverage includes admin/guest/member authorization, blog create/update/delete and uploads, duplicate slugs, pagination and empty states, public layout isolation, authentication, idempotent demo seeding, Horizon UI/API authorization in local and production, demo command validation/success/failure, and subscriber recipient selection.
+
+Browser checks: inspect admin list/create/edit at desktop and mobile widths; toggle dark mode and reload; open/close/collapse navigation; preview an image; submit invalid and valid forms; cancel/confirm delete; verify the public UI retains Bootstrap; open Horizon and inspect completed/failed jobs and metrics.
+
+## Implementation notes
+
+- Existing route names and URLs are retained. Blog deletion now requires `DELETE /admin/blogs/{slug}/destroy`, with CSRF protection; GET returns 405.
+- Admin-only assets are `resources/css/admin.css` and `resources/js/admin.js`. Public shared components and their Bootstrap pagination remain separate.
+- LaraDashboard theme/sidebar styles are adapted under `resources/css/admin/`. The original MIT notice is included in `licenses/LaraDashboard-MIT.txt`. The donor project's CMS, React and Livewire backends are not installed.
+- Framework dependencies remain on Laravel 12. Composer resolves dependencies against PHP 8.2 for compatibility; lock files provide reproducible installs.
+- Horizon setup is committed; `horizon:install` is not needed on every checkout. Production deployment/process supervision is outside this change.

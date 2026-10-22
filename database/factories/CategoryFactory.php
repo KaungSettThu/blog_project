@@ -18,6 +18,7 @@ class CategoryFactory extends Factory
     {
         return [
             'name' => $this->faker->sentence(),
+            'slug' => $this->faker->unique()->slug(),
         ];
     }
 }

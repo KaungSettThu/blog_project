@@ -1,0 +1,24 @@
+/* Adapted from LaraDashboard 1.4.8. See licenses/LaraDashboard-MIT.txt. */
+@import '@fontsource/outfit/400.css';
+@import '@fontsource/outfit/500.css';
+@import '@fontsource/outfit/600.css';
+@import '@fontsource/outfit/700.css';
+@import 'tailwindcss';
+@import './admin/base.css';
+@import './admin/sidebar.css';
+
+@source '../views/Admin';
+@source '../views/components/admin';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php';
+
+@layer components {
+    .admin-panel { @apply rounded-xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900; }
+    .admin-button { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50; }
+    .admin-button-primary { @apply bg-primary text-white hover:bg-brand-600; }
+    .admin-button-secondary { @apply border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800; }
+    .admin-label { @apply mb-2 block text-sm font-medium text-gray-700 dark:text-gray-200; }
+    .admin-input { @apply w-full rounded-lg border border-gray-300 bg-transparent px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-3 focus:ring-primary/10 dark:border-gray-700 dark:text-white; }
+    .admin-input[aria-invalid='true'] { @apply border-error-500; }
+    .admin-error { @apply mt-1.5 text-sm text-error-600 dark:text-error-400; }
+    .admin-icon-button { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white; }
+}
